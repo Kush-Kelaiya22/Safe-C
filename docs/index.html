@@ -96,28 +96,28 @@ tests/compile_fail/double_free.c:5:5: note: previously deallocated here
               </tr>
               <tr>
                 <td><strong>Pointers &amp; Aliasing</strong></td>
-                <td>Allows multiple aliasing raw pointers &amp; arithmetic when base offset <code>0</code> is retained</td>
+                <td>Allows multiple aliasing raw pointers &amp; arithmetic when base offset <code>0</code> is retained; no Rust-style borrow checker</td>
                 <td>Enforces strict single mutable borrow (<code>&amp;mut T</code>) &amp; explicit lifetime annotations</td>
                 <td>No arbitrary raw pointer arithmetic in safe code</td>
                 <td>Allows all pointers; faults when invalid memory is touched at runtime</td>
               </tr>
               <tr>
-                <td><strong>When Bugs Fail</strong></td>
-                <td>At <strong>compile time</strong> (GIMPLE CFG pass + analyzer)</td>
-                <td>At <strong>compile time</strong> (borrow checker &amp; type system)</td>
-                <td>Mostly at <strong>runtime</strong> (null/bounds panics &amp; GC)</td>
-                <td>At <strong>runtime</strong> (only on code paths reached by tests)</td>
+                <td><strong>Scope &amp; Global Transfers</strong></td>
+                <td>Tracks local-to-global pointer handoffs across functions in the same TU and catches immediate overwrite leaks</td>
+                <td>Enforces explicit ownership, <code>Send</code>/<code>Sync</code>, and static lifetimes across scopes</td>
+                <td>Managed heap references tracked by tracing GC across scopes</td>
+                <td>Tracks heap blocks globally at runtime until process exit</td>
               </tr>
               <tr>
-                <td><strong>Runtime Overhead</strong></td>
-                <td><strong>Zero</strong> (pure compile-time static pass)</td>
-                <td>Zero runtime overhead for borrow checks</td>
-                <td>Tracing GC pauses &amp; runtime allocation metadata</td>
-                <td>~2x CPU slowdown + shadow memory usage</td>
+                <td><strong>Container Loop Mutation</strong></td>
+                <td>Checks both <code>std</code> and custom containers; warns by default, errors with <code>-DSAFE_C_ERROR_ITERATOR</code></td>
+                <td>Compile-time borrow checker forbids mutating a collection while iterating</td>
+                <td>ConcurrentModificationException / panic at runtime</td>
+                <td>Catches resulting UAF if iterator invalidation causes freed-memory access at runtime</td>
               </tr>
               <tr>
-                <td><strong>Adoption Control</strong></td>
-                <td>Enable/disable per file (<code>-DSAFE_C_DISABLE</code>) or warn-only (<code>-DSAFE_C_WARN_ONLY</code>)</td>
+                <td><strong>Severity &amp; Adoption</strong></td>
+                <td>Hard errors for core lifetime bugs; warnings by default for null/uninit/iterator with opt-in <code>-DSAFE_C_ERROR_*</code> / <code>-DSAFE_C_STRICT</code></td>
                 <td>Borrow checker applies uniformly to all non-<code>unsafe</code> Rust code</td>
                 <td>Requires runtime ecosystem adoption</td>
                 <td>Per-build compiler &amp; linker flag</td>
