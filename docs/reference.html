@@ -9,7 +9,7 @@
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.0</span></a>
+      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.1</span></a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="index.html">Overview</a>
         <a href="reference.html" class="active">Reference</a>
@@ -25,7 +25,7 @@
       <div class="container">
         <p class="eyebrow">Reference</p>
         <h1>Diagnostics, Flags &amp; Standards</h1>
-        <p class="lede">All 11 compile-time <code>[-Wsafec-*]</code> diagnostics, per-TU control flags, supported C/C++ dialects, and documented scope boundaries.</p>
+        <p class="lede">All 10 compile-time <code>[-Wsafec-*]</code> diagnostics, warn-by-default vs. opt-in error flags, supported C/C++ dialects, and documented scope boundaries.</p>
       </div>
     </section>
 
@@ -83,21 +83,15 @@
                 <td><code>-DSAFE_C_NO_MISMATCH</code></td>
               </tr>
               <tr>
-                <td><strong>Out-of-bounds access</strong></td>
-                <td><code>[-Wsafec-bounds]</code></td>
-                <td>Constant negative (<code>p[-1]</code>) or out-of-range indexing/dereference beyond known allocation size</td>
-                <td><code>-DSAFE_C_NO_BOUNDS</code></td>
-              </tr>
-              <tr>
                 <td><strong>Null dereference</strong></td>
                 <td><code>[-Wsafec-null-deref]</code></td>
-                <td>Dereferencing a pointer known to hold <code>NULL</code> or <code>nullptr</code> on that path</td>
+                <td>Dereferencing a pointer known to hold <code>NULL</code> or <code>nullptr</code> (warns by default; error with <code>-DSAFE_C_ERROR_NULL</code>)</td>
                 <td><code>-DSAFE_C_NO_NULL</code></td>
               </tr>
               <tr>
                 <td><strong>Uninitialized dereference</strong></td>
                 <td><code>[-Wsafec-uninitialized]</code></td>
-                <td>Dereferencing a local pointer before any assignment</td>
+                <td>Dereferencing a local pointer before any assignment (warns by default; error with <code>-DSAFE_C_ERROR_UNINIT</code>)</td>
                 <td><code>-DSAFE_C_NO_UNINIT</code></td>
               </tr>
               <tr>
@@ -109,7 +103,7 @@
               <tr>
                 <td><strong>Iterator &amp; data handle invalidation</strong></td>
                 <td><code>[-Wsafec-iterator-invalidation]</code></td>
-                <td>Mutating an STL container (<code>push_back</code>, <code>insert</code>, <code>erase</code>) while iterating or using an old <code>.data()</code> / <code>.c_str()</code> handle</td>
+                <td>Mutating an STL or custom container while iterating or using an old <code>.data()</code> / <code>.c_str()</code> handle (warns by default; error with <code>-DSAFE_C_ERROR_ITERATOR</code>)</td>
                 <td><code>-DSAFE_C_NO_ITERATOR</code></td>
               </tr>
             </tbody>
@@ -141,13 +135,16 @@
               <tr><td><code>-DSAFE_C_NO_LEAKS</code></td><td><code>-fplugin-arg-safe_c-leaks=off</code></td><td>Disable leak diagnostics while keeping other checks active</td></tr>
               <tr><td><code>-DSAFE_C_NO_DOUBLE_FREE</code></td><td><code>-fplugin-arg-safe_c-double-free=off</code></td><td>Disable double-free diagnostics</td></tr>
               <tr><td><code>-DSAFE_C_NO_UAF</code></td><td><code>-fplugin-arg-safe_c-uaf=off</code></td><td>Disable use-after-free diagnostics</td></tr>
-              <tr><td><code>-DSAFE_C_NO_BOUNDS</code></td><td><code>-fplugin-arg-safe_c-bounds=off</code></td><td>Disable static out-of-bounds checks</td></tr>
               <tr><td><code>-DSAFE_C_NO_NULL</code></td><td><code>-fplugin-arg-safe_c-null=off</code></td><td>Disable null dereference checks</td></tr>
               <tr><td><code>-DSAFE_C_NO_UNINIT</code></td><td><code>-fplugin-arg-safe_c-uninit=off</code></td><td>Disable uninitialized pointer checks</td></tr>
-              <tr><td><code>-DSAFE_C_NO_MISMATCH</code></td><td><code>-fplugin-arg-safe_c-mismatch=off</code></td><td>Disable allocator/deallocator mismatch and non-heap free checks</td></tr>
               <tr><td><code>-DSAFE_C_NO_DANGLING</code></td><td><code>-fplugin-arg-safe_c-dangling=off</code></td><td>Disable local stack-address return checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_MISMATCH</code></td><td><code>-fplugin-arg-safe_c-mismatch=off</code></td><td>Disable allocator/deallocator mismatch and non-heap free checks</td></tr>
               <tr><td><code>-DSAFE_C_NO_ARITHMETIC</code></td><td><code>-fplugin-arg-safe_c-arithmetic=off</code></td><td>Disable modified-base pointer arithmetic checks</td></tr>
-              <tr><td><code>-DSAFE_C_NO_ITERATOR</code></td><td><code>-fplugin-arg-safe_c-iterator=off</code></td><td>Disable C++ STL iterator and <code>.data()</code>/<code>.c_str()</code> invalidation checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_ITERATOR</code></td><td><code>-fplugin-arg-safe_c-iterator=off</code></td><td>Disable STL and custom container iterator invalidation checks</td></tr>
+              <tr><td><code>-DSAFE_C_ERROR_NULL</code></td><td><code>-fplugin-arg-safe_c-null=error</code></td><td>Promote null dereference warnings to fatal errors</td></tr>
+              <tr><td><code>-DSAFE_C_ERROR_UNINIT</code></td><td><code>-fplugin-arg-safe_c-uninit=error</code></td><td>Promote uninitialized pointer warnings to fatal errors</td></tr>
+              <tr><td><code>-DSAFE_C_ERROR_ITERATOR</code></td><td><code>-fplugin-arg-safe_c-iterator=error</code></td><td>Promote container iterator invalidation warnings to fatal errors</td></tr>
+              <tr><td><code>-DSAFE_C_STRICT</code></td><td><code>-fplugin-arg-safe_c-strict</code></td><td>Promote all warn-by-default checks to fatal errors</td></tr>
             </tbody>
           </table>
         </div>
@@ -171,9 +168,8 @@
           <div class="card">
             <h3>Known Limitations</h3>
             <ul>
-              <li><strong>Intraprocedural scope:</strong> Analyzes one function body at a time; pointers passed to external functions or stored into structs/globals are marked escaped.</li>
+              <li><strong>TU-level global tracking:</strong> Heap allocations stored into global pointers are tracked across functions in the same translation unit and flagged if leaked on exit.</li>
               <li><strong>No borrow checker or race proofs:</strong> Does not implement Rust-style reference/borrow checking and does not model threads, atomics, or concurrent aliasing.</li>
-              <li><strong>Constant spatial bounds:</strong> <code>[-Wsafec-bounds]</code> checks negative offsets and constant overflows against known sizes, not arbitrary runtime-computed indices.</li>
               <li><strong>Frontend parity:</strong> Linux (<code>safe_c.so</code>) uses a GIMPLE SSA CFG pass; Windows MinGW-w64 (<code>safe_c.dll</code>) uses the shared token/AST <code>Analyzer</code>.</li>
             </ul>
           </div>
@@ -184,7 +180,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Safe-C v1.3.0 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
+      <span>Safe-C v1.3.1 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
       <span>Linux (GCC plugin + specs) &middot; Windows (MinGW-w64) &middot; C89&ndash;C23 &amp; C++98&ndash;C++23</span>
     </div>
   </footer>

@@ -2,7 +2,9 @@
 #undef NDEBUG
 #endif
 #include "analyzer.h"
+#ifdef SAFE_C_BUILD_RUNTIME
 #include "safe_c/api.h"
+#endif
 #include <iostream>
 #include <cassert>
 #include <fstream>
@@ -296,6 +298,7 @@ void test_gnu_gcc_diagnostic_highlighting() {
 }
 
 void test_runtime_guardrails() {
+#ifdef SAFE_C_BUILD_RUNTIME
     std::cout << "[TEST] Running Runtime Safety Net & Log Generation Suite...\n";
     const char* log_file = "test_safe_c_runtime.log";
     if (fs::exists(log_file)) {
@@ -344,6 +347,7 @@ void test_runtime_guardrails() {
     std::free(leaked);
     std::error_code ec;
     fs::remove(log_file, ec);
+#endif
 }
 
 void test_v1_1_edge_cases() {
@@ -376,22 +380,50 @@ void test_v1_1_edge_cases() {
         check_pass("tests/compile_pass/valid_stl_patterns.cpp");
     }
 
-    // 2. Invalid: OOB access, negative OOB, null deref, double delete, iterator/data invalidation
+    // 2. Invalid: double delete (error), plus warn-by-default checks (null, uninit, iterator)
     auto check_fail = [&](const char* rel_path, ViolationType expected) {
         Analyzer fail_analyzer(Mode::FatalError);
         bool ok = fail_analyzer.analyze_file((fs::path(TEST_SOURCE_DIR) / rel_path).string());
         check(!ok && !fail_analyzer.diagnostics().empty() && fail_analyzer.diagnostics()[0].type == expected, rel_path);
     };
-    check_fail("tests/compile_fail/out_of_bounds.c", ViolationType::OutOfBoundsAccess);
-    check_fail("tests/compile_fail/negative_oob.c", ViolationType::OutOfBoundsAccess);
-    check_fail("tests/compile_fail/null_deref.c", ViolationType::NullPointerDeref);
-    check_fail("tests/compile_fail/uninit_deref.c", ViolationType::UninitializedPointer);
+    auto check_warn_then_error = [&](const char* rel_path, ViolationType expected, auto enable_fn) {
+        Analyzer warn_analyzer(Mode::FatalError);
+        bool ok_default = warn_analyzer.analyze_file((fs::path(TEST_SOURCE_DIR) / rel_path).string());
+        check(ok_default && !warn_analyzer.diagnostics().empty() &&
+              warn_analyzer.diagnostics()[0].type == expected && warn_analyzer.diagnostics()[0].is_warning, rel_path);
+
+        Analyzer err_analyzer(Mode::FatalError);
+        CheckOptions opts = err_analyzer.check_options();
+        enable_fn(opts);
+        err_analyzer.set_check_options(opts);
+        bool ok_err = err_analyzer.analyze_file((fs::path(TEST_SOURCE_DIR) / rel_path).string());
+        check(!ok_err && !err_analyzer.diagnostics().empty() &&
+              err_analyzer.diagnostics()[0].type == expected && !err_analyzer.diagnostics()[0].is_warning, rel_path);
+    };
     check_fail("tests/compile_fail/dangling_stack_return.c", ViolationType::DanglingStackReturn);
     check_fail("tests/compile_fail/mismatched_dealloc.cpp", ViolationType::MismatchedDealloc);
     check_fail("tests/compile_fail/double_delete.cpp", ViolationType::DoubleFree);
-    check_fail("tests/compile_fail/modify_vector.cpp", ViolationType::IteratorInvalidation);
-    check_fail("tests/compile_fail/container_data_dangling.cpp", ViolationType::IteratorInvalidation);
-    check_fail("tests/compile_fail/iterator_erase_use.cpp", ViolationType::IteratorInvalidation);
+    check_warn_then_error("tests/compile_fail/null_deref.c", ViolationType::NullPointerDeref,
+                          [](CheckOptions& o) { o.error_null = true; });
+    check_warn_then_error("tests/compile_fail/uninit_deref.c", ViolationType::UninitializedPointer,
+                          [](CheckOptions& o) { o.error_uninit = true; });
+    check_warn_then_error("tests/compile_fail/modify_vector.cpp", ViolationType::IteratorInvalidation,
+                          [](CheckOptions& o) { o.error_iterator = true; });
+    check_warn_then_error("tests/compile_fail/container_data_dangling.cpp", ViolationType::IteratorInvalidation,
+                          [](CheckOptions& o) { o.error_iterator = true; });
+    check_warn_then_error("tests/compile_fail/iterator_erase_use.cpp", ViolationType::IteratorInvalidation,
+                          [](CheckOptions& o) { o.error_iterator = true; });
+
+    // Immediate overwrite without base preservation must fail
+    const char* ow_src =
+        "int main() {\n"
+        "    int *p = (int *)malloc(sizeof(int));\n"
+        "    p = (int *)malloc(sizeof(int));\n"
+        "    free(p);\n"
+        "    return 0;\n"
+        "}\n";
+    Analyzer ow_analyzer(Mode::FatalError);
+    check(!ow_analyzer.analyze_source(ow_src, "ow_test.c"), "overwrite without free must fail");
 
     std::cout << "  ✓ All edge cases and STL invalidation checks verified in Core Analyzer.\n";
 }

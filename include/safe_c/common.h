@@ -13,8 +13,8 @@
 
 #define SAFE_C_VERSION_MAJOR 1
 #define SAFE_C_VERSION_MINOR 3
-#define SAFE_C_VERSION_PATCH 0
-#define SAFE_C_VERSION_STRING "1.3.0"
+#define SAFE_C_VERSION_PATCH 1
+#define SAFE_C_VERSION_STRING "1.3.1"
 
 /* Minimum supported GCC version: GCC 4.5.0 introduced -fplugin support */
 #define SAFE_C_MIN_GCC_MAJOR 4

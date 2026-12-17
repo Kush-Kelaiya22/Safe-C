@@ -240,6 +240,8 @@ std::optional<ViolationType> StateTable::validate_access(
     int64_t extra_offset,
     size_t access_size
 ) const {
+    (void)extra_offset;
+    (void)access_size;
     auto it = bindings_.find(symbol);
     if (it == bindings_.end() || !it->second || !it->second->cell()) {
         out_cell = nullptr;
@@ -255,17 +257,6 @@ std::optional<ViolationType> StateTable::validate_access(
     }
     if (out_cell->state == Typestate::Freed) {
         return ViolationType::UseAfterFree;
-    }
-
-    if (access_size > 0 && is_heap_kind(out_cell->kind)) {
-        int64_t total_off = it->second->offset_bytes() + extra_offset;
-        if (total_off < 0) {
-            return ViolationType::OutOfBoundsAccess;
-        }
-        if (out_cell->size_known &&
-            static_cast<uint64_t>(total_off) + access_size > out_cell->size_bytes) {
-            return ViolationType::OutOfBoundsAccess;
-        }
     }
 
     return std::nullopt;
@@ -402,6 +393,22 @@ const PointerBinding* StateTable::get_binding(const std::string& symbol) const {
 
 bool StateTable::has_symbol(const std::string& symbol) const {
     return bindings_.find(symbol) != bindings_.end();
+}
+
+bool StateTable::check_overwrite_leak(const std::string& symbol, std::shared_ptr<AllocationCell>& out_cell) const {
+    auto it = bindings_.find(symbol);
+    if (it == bindings_.end() || !it->second || !it->second->cell()) {
+        out_cell = nullptr;
+        return false;
+    }
+    const auto& cell = it->second->cell();
+    if (is_heap_kind(cell->kind) && cell->state == Typestate::Allocated &&
+        !cell->escaped && !cell->maybe_freed && !has_base_variable(cell, symbol)) {
+        out_cell = cell;
+        return true;
+    }
+    out_cell = nullptr;
+    return false;
 }
 
 } // namespace safe_c::core

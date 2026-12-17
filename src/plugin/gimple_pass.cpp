@@ -24,7 +24,41 @@
             error_at((loc), (fmt), ##__VA_ARGS__);                     \
     } while (0)
 
+#define SAFEC_WARN_OR_ERR(loc, as_error, fmt, ...)                     \
+    do {                                                               \
+        if ((as_error) && safe_c::plugin::g_config.mode != safe_c::Mode::WarningOnly) \
+            error_at((loc), (fmt), ##__VA_ARGS__);                     \
+        else                                                           \
+            warning_at((loc), 0, (fmt), ##__VA_ARGS__);                \
+    } while (0)
+
 namespace {
+
+struct GlobalAllocInfo {
+    location_t loc{UNKNOWN_LOCATION};
+    std::string name;
+    bool is_static{false};
+    bool freed{false};
+};
+
+static std::unordered_map<unsigned int, GlobalAllocInfo> g_global_allocs;
+static std::unordered_set<unsigned int> g_global_freed;
+static bool g_has_main{false};
+
+static void finish_unit_callback(void*, void*) {
+    if (safe_c::plugin::g_config.enabled && safe_c::plugin::g_config.check_leaks) {
+        for (const auto& [uid, info] : g_global_allocs) {
+            if (!info.freed && g_global_freed.find(uid) == g_global_freed.end() &&
+                (info.is_static || g_has_main)) {
+                SAFEC_DIAG(info.loc, "leak of global %qs on program exit [-Wsafec-leak]",
+                           info.name.empty() ? "global" : info.name.c_str());
+            }
+        }
+    }
+    g_global_allocs.clear();
+    g_global_freed.clear();
+    g_has_main = false;
+}
 
 struct LocInfo {
     location_t loc{UNKNOWN_LOCATION};
@@ -396,7 +430,9 @@ static void report_access_error(
     const std::unordered_map<uint64_t, LocInfo>& cell_alloc_loc,
     const std::unordered_map<uint64_t, LocInfo>& cell_free_loc
 ) {
+    (void)total_off;
     const auto& cfg = safe_c::plugin::g_config;
+    (void)total_off;
     const char* name_or_ptr = dname.empty() ? "pointer" : dname.c_str();
 
     switch (err) {
@@ -410,24 +446,15 @@ static void report_access_error(
             }
         }
         break;
-    case safe_c::ViolationType::OutOfBoundsAccess:
-        if (!cfg.check_bounds || !cell) return;
-        SAFEC_DIAG(loc, "out-of-bounds memory access on %qs at offset %ld (allocated size %zu bytes) [-Wsafec-bounds]",
-                   name_or_ptr, (long)total_off, cell->size_bytes);
-        {
-            auto a_it = cell_alloc_loc.find(cell->cell_id);
-            if (a_it != cell_alloc_loc.end() && a_it->second.loc != UNKNOWN_LOCATION) {
-                inform(a_it->second.loc, "allocated here with size %zu bytes", cell->size_bytes);
-            }
-        }
-        break;
     case safe_c::ViolationType::NullPointerDeref:
         if (!cfg.check_null) return;
-        SAFEC_DIAG(loc, "null pointer dereference of %qs [-Wsafec-null-deref]", name_or_ptr);
+        SAFEC_WARN_OR_ERR(loc, cfg.error_null,
+                          "null pointer dereference of %qs [-Wsafec-null-deref]", name_or_ptr);
         break;
     case safe_c::ViolationType::UninitializedPointer:
         if (!cfg.check_uninit) return;
-        SAFEC_DIAG(loc, "%qs may be used uninitialized [-Wsafec-uninitialized]", name_or_ptr);
+        SAFEC_WARN_OR_ERR(loc, cfg.error_uninit,
+                          "%qs may be used uninitialized [-Wsafec-uninitialized]", name_or_ptr);
         if (cell) {
             auto a_it = cell_alloc_loc.find(cell->cell_id);
             if (a_it != cell_alloc_loc.end() && a_it->second.loc != UNKNOWN_LOCATION) {
@@ -450,28 +477,9 @@ struct IterEntry {
 
 using IterMap = std::unordered_map<std::string, IterEntry>;
 
-static const char* decl_ctx_type_name(tree fndecl) {
-    tree ctx = DECL_CONTEXT(fndecl);
-    if (ctx && TYPE_P(ctx)) {
-        tree id = TYPE_IDENTIFIER(ctx);
-        if (id) return IDENTIFIER_POINTER(id);
-    }
-    return nullptr;
-}
-
-static bool has_substr(const char* hay, const char* needle) {
-    return hay && needle && strstr(hay, needle) != nullptr;
-}
-
-static bool is_stl_container_call(tree fndecl, const char* asm_name) {
-    const char* ctx = decl_ctx_type_name(fndecl);
-    if (has_substr(ctx, "vector") || has_substr(ctx, "deque") ||
-        has_substr(ctx, "basic_string") || has_substr(ctx, "unordered_") ||
-        has_substr(ctx, "map") || has_substr(ctx, "set") || has_substr(ctx, "list")) {
-        return true;
-    }
-    return has_substr(asm_name, "St6vector") || has_substr(asm_name, "St5deque") ||
-           has_substr(asm_name, "basic_string") || has_substr(asm_name, "unordered_");
+static bool is_container_method_call(tree fndecl, const char* /*asm_name*/) {
+    tree ctx = fndecl ? DECL_CONTEXT(fndecl) : NULL_TREE;
+    return ctx && TYPE_P(ctx) && RECORD_OR_UNION_TYPE_P(ctx);
 }
 
 static bool is_iter_begin_method(const char* fn_name) {
@@ -492,7 +500,10 @@ static bool is_container_mutator(const char* fn_name) {
            strcmp(fn_name, "resize") == 0 || strcmp(fn_name, "reserve") == 0 ||
            strcmp(fn_name, "assign") == 0 || strcmp(fn_name, "pop_back") == 0 ||
            strcmp(fn_name, "pop_front") == 0 ||
-           strcmp(fn_name, "shrink_to_fit") == 0 || strcmp(fn_name, "rehash") == 0;
+           strcmp(fn_name, "shrink_to_fit") == 0 || strcmp(fn_name, "rehash") == 0 ||
+           strcmp(fn_name, "append") == 0 || strcmp(fn_name, "push") == 0 ||
+           strcmp(fn_name, "pop") == 0 || strcmp(fn_name, "add") == 0 ||
+           strcmp(fn_name, "remove") == 0;
 }
 
 static void report_iter_invalidation(
@@ -505,13 +516,17 @@ static void report_iter_invalidation(
     auto it = iters.find(ikey);
     if (it != iters.end() && it->second.invalidated && reported_iters.insert(ikey).second) {
         location_t diag_loc = (it->second.mutated_loc != UNKNOWN_LOCATION) ? it->second.mutated_loc : fallback_loc;
-        SAFEC_DIAG(diag_loc,
-                   "container %qs mutated while iterating with invalidated iterator [-Wsafec-iterator-invalidation]",
-                   it->second.container_name.empty() ? "container" : it->second.container_name.c_str());
+        SAFEC_WARN_OR_ERR(diag_loc, safe_c::plugin::g_config.error_iterator,
+                          "container %qs mutated while iterating with invalidated iterator [-Wsafec-iterator-invalidation]",
+                          it->second.container_name.empty() ? "container" : it->second.container_name.c_str());
         if (it->second.start_loc != UNKNOWN_LOCATION) {
             inform(it->second.start_loc, "iteration started here");
         }
     }
+}
+
+static bool has_substr(const char* hay, const char* needle) {
+    return hay && needle && strstr(hay, needle) != nullptr;
 }
 
 static bool is_destructor_call(const char* fn_name, const char* asm_name) {
@@ -597,8 +612,13 @@ unsigned int execute_memcheck_pass(void* gcc_fun_ptr) {
     std::unordered_map<uint64_t, LocInfo> cell_free_loc;
     std::unordered_map<std::string, LocInfo> sym_alloc_loc;
     std::unordered_map<std::string, std::string> realloc_src;
+    std::unordered_map<std::string, unsigned int> ssa_global_uid;
     std::unordered_set<uint64_t> reported_leaks;
     std::unordered_set<std::string> reported_iters;
+
+    if (DECL_NAME(fun->decl) && strcmp(IDENTIFIER_POINTER(DECL_NAME(fun->decl)), "main") == 0) {
+        g_has_main = true;
+    }
 
     auto rpo_blocks = get_rpo_blocks(fun);
 
@@ -763,7 +783,7 @@ unsigned int execute_memcheck_pass(void* gcc_fun_ptr) {
                                                  canonical_obj_key(gimple_call_arg(stmt, ai), dummy), loc);
                     }
 
-                    if (is_stl_container_call(fndecl, asm_name) && nargs >= 1) {
+                    if (is_container_method_call(fndecl, asm_name) && nargs >= 1) {
                         std::string cname;
                         std::string ckey = canonical_obj_key(gimple_call_arg(stmt, 0), cname);
                         if (!ckey.empty()) {
@@ -847,6 +867,14 @@ unsigned int execute_memcheck_pass(void* gcc_fun_ptr) {
                         if (arg && TREE_CODE(arg) == SSA_NAME) {
                             ensure_default_def_tracked(arg);
                             std::string sym_name = ssa_sym(arg);
+                            auto g_it = ssa_global_uid.find(sym_name);
+                            if (g_it != ssa_global_uid.end()) {
+                                g_global_freed.insert(g_it->second);
+                                auto ga_it = g_global_allocs.find(g_it->second);
+                                if (ga_it != g_global_allocs.end()) {
+                                    ga_it->second.freed = true;
+                                }
+                            }
                             if (!state.has_symbol(sym_name)) {
                                 continue;
                             }
@@ -961,6 +989,10 @@ unsigned int execute_memcheck_pass(void* gcc_fun_ptr) {
                     std::string rhs_sym = ssa_sym(rhs1);
                     std::string lhs_sym = ssa_sym(lhs);
                     state.register_alias(lhs_sym, rhs_sym, 0);
+                    auto g_it = ssa_global_uid.find(rhs_sym);
+                    if (g_it != ssa_global_uid.end()) {
+                        ssa_global_uid[lhs_sym] = g_it->second;
+                    }
                     auto iter_it = iters.find(rhs_sym);
                     if (iter_it != iters.end()) {
                         iters[lhs_sym] = iter_it->second;
@@ -993,8 +1025,27 @@ unsigned int execute_memcheck_pass(void* gcc_fun_ptr) {
                         sym_alloc_loc[lhs_sym] = {decl_loc, vname};
                         if (cell) cell_alloc_loc[cell->cell_id] = {decl_loc, vname};
                     }
+                } else if (rhs1 && TREE_CODE(rhs1) == VAR_DECL && is_global_var(rhs1) &&
+                           lhs && TREE_CODE(lhs) == SSA_NAME && POINTER_TYPE_P(TREE_TYPE(lhs))) {
+                    ssa_global_uid[ssa_sym(lhs)] = DECL_UID(rhs1);
                 } else if (rhs1 && TREE_CODE(rhs1) == SSA_NAME && lhs && TREE_CODE(lhs) != SSA_NAME) {
                     std::string rhs_sym = ssa_sym(rhs1);
+                    if (TREE_CODE(lhs) == VAR_DECL && is_global_var(lhs)) {
+                        const auto* b = state.get_binding(rhs_sym);
+                        if (b && b->cell() &&
+                            (b->cell()->kind == safe_c::AllocKind::Malloc ||
+                             b->cell()->kind == safe_c::AllocKind::New ||
+                             b->cell()->kind == safe_c::AllocKind::NewArray) &&
+                            b->cell()->state == safe_c::Typestate::Allocated) {
+                            unsigned int guid = DECL_UID(lhs);
+                            const char* gname = DECL_NAME(lhs) ? IDENTIFIER_POINTER(DECL_NAME(lhs)) : "global";
+                            auto prev_it = g_global_allocs.find(guid);
+                            if (prev_it != g_global_allocs.end() && !prev_it->second.freed && g_config.check_leaks) {
+                                SAFEC_DIAG(loc, "leak of global %qs before reassignment [-Wsafec-leak]", gname);
+                            }
+                            g_global_allocs[guid] = {loc, gname, !TREE_PUBLIC(lhs), false};
+                        }
+                    }
                     if (state.has_symbol(rhs_sym)) {
                         state.mark_escaped(rhs_sym);
                     }
@@ -1127,6 +1178,7 @@ void register_safe_c_pass(const char* plugin_name) {
     pass_info.pos_op = PASS_POS_INSERT_AFTER;
 
     register_callback(plugin_name, PLUGIN_PASS_MANAGER_SETUP, NULL, &pass_info);
+    register_callback(plugin_name, PLUGIN_FINISH_UNIT, finish_unit_callback, NULL);
 #else
     (void)plugin_name;
 #endif

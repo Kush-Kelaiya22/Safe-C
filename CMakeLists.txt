@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(Safe-C
-    VERSION 1.3.0
+    VERSION 1.3.1
     DESCRIPTION "Safe-C: Native GCC/G++ Memory Safety Plugin and Toolchain Addon with Compile-Time Enforcement and Runtime Guardrails"
     LANGUAGES C CXX
 )
@@ -62,9 +62,13 @@ endif()
 
 enable_testing()
 
+option(SAFE_C_BUILD_RUNTIME "Build optional runtime library (future scope)" OFF)
+
 add_subdirectory(src/core)
 add_subdirectory(src/plugin)
-add_subdirectory(src/runtime)
+if(SAFE_C_BUILD_RUNTIME)
+    add_subdirectory(src/runtime)
+endif()
 add_subdirectory(tests)
 
 # Default Toolchain Integration Targets
@@ -86,11 +90,19 @@ if(GCC_INSTALL_DIR)
 endif()
 
 # Packaging and Installation
-install(TARGETS safe_c_core safe_c_rt safe_c_rt_static
-    ARCHIVE DESTINATION lib
-    LIBRARY DESTINATION lib
-    RUNTIME DESTINATION bin
-)
+if(SAFE_C_BUILD_RUNTIME)
+    install(TARGETS safe_c_core safe_c_rt safe_c_rt_static
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin
+    )
+else()
+    install(TARGETS safe_c_core
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin
+    )
+endif()
 
 install(TARGETS safe_c
     LIBRARY DESTINATION lib
@@ -106,7 +118,7 @@ install(FILES install.ps1 README.md LICENSE DESTINATION .)
 set(CPACK_PACKAGE_NAME "Safe-C")
 set(CPACK_PACKAGE_VENDOR "Safe-C Contributors")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Safe-C: Native Compile-Time Memory Safety Extension for GCC and G++")
-set(CPACK_PACKAGE_VERSION "1.3.0")
+set(CPACK_PACKAGE_VERSION "1.3.1")
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
 set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
 if(WIN32)

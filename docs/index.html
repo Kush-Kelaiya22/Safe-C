@@ -10,7 +10,7 @@
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.0</span></a>
+      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.1</span></a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="index.html" class="active">Overview</a>
         <a href="reference.html">Reference</a>
@@ -29,11 +29,11 @@
           <h1>Compile-time memory safety for standard C and C++.</h1>
           <p class="lede">
             Safe-C plugs directly into GCC and G++ to check heap lifetimes, pointer arithmetic,
-            spatial bounds, deallocator matching, null or uninitialized dereferences, and STL iterator invalidation
+            deallocator matching, null or uninitialized dereferences, and STL or custom container iterator invalidation
             at compile time with zero runtime overhead and no language rewrites.
           </p>
           <div class="hero-actions">
-            <a href="install.html" class="btn btn-primary">Install v1.3.0</a>
+            <a href="install.html" class="btn btn-primary">Install v1.3.1</a>
             <a href="reference.html" class="btn btn-secondary">Diagnostics Reference</a>
           </div>
         </div>
@@ -204,7 +204,7 @@ tests/compile_fail/double_free.c:5:5: note: previously deallocated here
         <div class="three-col">
           <div class="card">
             <h3>Diagnostics &amp; Flags</h3>
-            <p>All 11 <code>[-Wsafec-*]</code> checks, preprocessor toggles, supported C89&ndash;C++23 dialects, and known intraprocedural scope limits.</p>
+            <p>All 10 <code>[-Wsafec-*]</code> checks, warn-by-default vs. opt-in error flags, supported C89&ndash;C++23 dialects, and known scope limits.</p>
             <a href="reference.html" class="btn btn-secondary">Read Reference</a>
           </div>
           <div class="card">
@@ -224,7 +224,7 @@ tests/compile_fail/double_free.c:5:5: note: previously deallocated here
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Safe-C v1.3.0 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
+      <span>Safe-C v1.3.1 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
       <span>Linux (GCC plugin + specs) &middot; Windows (MinGW-w64) &middot; C89&ndash;C23 &amp; C++98&ndash;C++23</span>
     </div>
   </footer>

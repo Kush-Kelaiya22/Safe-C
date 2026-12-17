@@ -4,7 +4,6 @@ add_executable(safe_c_tests
 
 target_link_libraries(safe_c_tests PRIVATE
     safe_c_core
-    safe_c_rt_static
 )
 if(UNIX AND NOT APPLE)
     target_link_libraries(safe_c_tests PRIVATE gcc_s)

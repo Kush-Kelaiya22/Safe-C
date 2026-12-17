@@ -78,13 +78,15 @@ struct PluginConfig {
     bool check_leaks{true};
     bool check_double_free{true};
     bool check_uaf{true};
-    bool check_bounds{true};
     bool check_null{true};
     bool check_uninit{true};
     bool check_dangling{true};
     bool check_mismatch{true};
     bool check_arithmetic{true};
     bool check_iterator{true};
+    bool error_null{false};
+    bool error_uninit{false};
+    bool error_iterator{false};
 };
 
 extern PluginConfig g_config;
