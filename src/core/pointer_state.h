@@ -143,6 +143,9 @@ public:
     [[nodiscard]] const PointerBinding* get_binding(const std::string& symbol) const;
     [[nodiscard]] bool has_symbol(const std::string& symbol) const;
 
+    // Check if overwriting `symbol` would leak an unfreed heap cell without another offset-0 alias
+    bool check_overwrite_leak(const std::string& symbol, std::shared_ptr<AllocationCell>& out_cell) const;
+
     void clear() {
         bindings_.clear();
         all_cells_.clear();

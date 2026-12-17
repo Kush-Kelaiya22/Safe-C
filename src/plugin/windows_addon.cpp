@@ -83,8 +83,6 @@ int check_compiler_invocations() {
             checks.double_free = false;
         } else if (arg == L"-DSAFE_C_NO_UAF" || arg == L"-fplugin-arg-safe_c-uaf=off" || arg == L"-fplugin-arg-safe_c-no-uaf") {
             checks.uaf = false;
-        } else if (arg == L"-DSAFE_C_NO_BOUNDS" || arg == L"-fplugin-arg-safe_c-bounds=off" || arg == L"-fplugin-arg-safe_c-no-bounds") {
-            checks.bounds = false;
         } else if (arg == L"-DSAFE_C_NO_NULL" || arg == L"-fplugin-arg-safe_c-null=off" || arg == L"-fplugin-arg-safe_c-no-null") {
             checks.null_deref = false;
         } else if (arg == L"-DSAFE_C_NO_UNINIT" || arg == L"-fplugin-arg-safe_c-uninit=off" || arg == L"-fplugin-arg-safe_c-no-uninit") {
@@ -97,6 +95,16 @@ int check_compiler_invocations() {
             checks.arithmetic = false;
         } else if (arg == L"-DSAFE_C_NO_ITERATOR" || arg == L"-fplugin-arg-safe_c-iterator=off" || arg == L"-fplugin-arg-safe_c-no-iterator") {
             checks.iterator = false;
+        } else if (arg == L"-DSAFE_C_ERROR_NULL" || arg == L"-fplugin-arg-safe_c-null=error") {
+            checks.error_null = true;
+        } else if (arg == L"-DSAFE_C_ERROR_UNINIT" || arg == L"-fplugin-arg-safe_c-uninit=error") {
+            checks.error_uninit = true;
+        } else if (arg == L"-DSAFE_C_ERROR_ITERATOR" || arg == L"-fplugin-arg-safe_c-iterator=error") {
+            checks.error_iterator = true;
+        } else if (arg == L"-DSAFE_C_STRICT" || arg == L"-fplugin-arg-safe_c-strict") {
+            checks.error_null = true;
+            checks.error_uninit = true;
+            checks.error_iterator = true;
         }
     }
 

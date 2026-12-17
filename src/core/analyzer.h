@@ -22,19 +22,22 @@ struct Diagnostic {
     std::string primary_message;
     SourceLocation note_loc;
     std::string note_message;
+    bool is_warning{false};
 };
 
 struct CheckOptions {
     bool leaks{true};
     bool double_free{true};
     bool uaf{true};
-    bool bounds{true};
     bool null_deref{true};
     bool uninit{true};
     bool dangling{true};
     bool mismatch{true};
     bool arithmetic{true};
     bool iterator{true};
+    bool error_null{false};
+    bool error_uninit{false};
+    bool error_iterator{false};
 };
 
 class Analyzer {
@@ -63,7 +66,10 @@ public:
     }
 
     [[nodiscard]] bool has_errors() const noexcept {
-        return !diagnostics_.empty();
+        for (const auto& d : diagnostics_) {
+            if (!d.is_warning) return true;
+        }
+        return false;
     }
 
     // Print all diagnostics to output stream (stderr by default)

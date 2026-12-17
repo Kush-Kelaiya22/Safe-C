@@ -61,7 +61,6 @@ void parse_plugin_arguments(int argc, struct plugin_argument *argv) {
         { "leaks",       "no-leaks",       &PluginConfig::check_leaks },
         { "double-free", "no-double-free", &PluginConfig::check_double_free },
         { "uaf",         "no-uaf",         &PluginConfig::check_uaf },
-        { "bounds",      "no-bounds",      &PluginConfig::check_bounds },
         { "null",        "no-null",        &PluginConfig::check_null },
         { "uninit",      "no-uninit",      &PluginConfig::check_uninit },
         { "dangling",    "no-dangling",    &PluginConfig::check_dangling },
@@ -100,6 +99,17 @@ void parse_plugin_arguments(int argc, struct plugin_argument *argv) {
         if (std::strcmp(key, "log") == 0 && val) {
             g_config.log_file = val;
             continue;
+        }
+        if (std::strcmp(key, "strict") == 0) {
+            g_config.error_null = true;
+            g_config.error_uninit = true;
+            g_config.error_iterator = true;
+            continue;
+        }
+        if (val && std::strcmp(val, "error") == 0) {
+            if (std::strcmp(key, "null") == 0) { g_config.error_null = true; continue; }
+            if (std::strcmp(key, "uninit") == 0) { g_config.error_uninit = true; continue; }
+            if (std::strcmp(key, "iterator") == 0) { g_config.error_iterator = true; continue; }
         }
 
         bool matched = false;

@@ -479,12 +479,18 @@ void Analyzer::record_violation(
         }
     }
 
+    const bool is_warn = (mode_ == Mode::WarningOnly) ||
+                         (type == ViolationType::NullPointerDeref && !checks_.error_null) ||
+                         (type == ViolationType::UninitializedPointer && !checks_.error_uninit) ||
+                         (type == ViolationType::IteratorInvalidation && !checks_.error_iterator);
+
     diagnostics_.push_back(Diagnostic{
         type,
         std::move(err_loc),
         std::move(primary_msg),
         std::move(note_loc),
-        std::move(note_msg)
+        std::move(note_msg),
+        is_warn
     });
 }
 
@@ -553,7 +559,8 @@ bool Analyzer::analyze_source(std::string_view source_code, std::string_view fil
         return m == "push_back" || m == "emplace_back" || m == "push_front" || m == "emplace_front" ||
                m == "insert" || m == "emplace" || m == "erase" || m == "clear" ||
                m == "resize" || m == "reserve" || m == "assign" || m == "pop_back" ||
-               m == "pop_front" || m == "shrink_to_fit" || m == "rehash";
+               m == "pop_front" || m == "shrink_to_fit" || m == "rehash" ||
+               m == "append" || m == "push" || m == "pop" || m == "add" || m == "remove";
     };
 
     auto check_iter_use = [&](const std::string& handle_name, const SourceLocation& use_loc) {
@@ -595,13 +602,6 @@ bool Analyzer::analyze_source(std::string_view source_code, std::string_view fil
                 "'" + sym + "' may be used uninitialized [-Wsafec-uninitialized]",
                 cell ? cell->alloc_site : SourceLocation{},
                 "'" + sym + "' was declared here"
-            );
-        } else if (err == ViolationType::OutOfBoundsAccess && checks_.bounds) {
-            record_violation(
-                ViolationType::OutOfBoundsAccess, loc,
-                "out-of-bounds memory access on '" + sym + "' [-Wsafec-bounds]",
-                cell ? cell->alloc_site : SourceLocation{},
-                "allocated here with size " + std::to_string(cell ? cell->size_bytes : 0) + " bytes"
             );
         }
     };
@@ -863,6 +863,15 @@ bool Analyzer::analyze_source(std::string_view source_code, std::string_view fil
                         if (target_sym == "*") {
                             if (back >= 2) target_sym = tokens[back - 2].text;
                         }
+                        std::shared_ptr<AllocationCell> leaked_cell;
+                        if (checks_.leaks && state_.check_overwrite_leak(target_sym, leaked_cell)) {
+                            record_violation(
+                                ViolationType::MemoryLeakUnfreed, tok.loc,
+                                "leak of '" + target_sym + "' before reassignment [-Wsafec-leak]",
+                                leaked_cell ? leaked_cell->alloc_site : SourceLocation{},
+                                "allocated here"
+                            );
+                        }
                         state_.register_allocation(
                             target_sym, tok.loc, alloc_size, false,
                             resolve_var_scope(target_sym), AllocKind::Malloc, size_known
@@ -887,6 +896,15 @@ bool Analyzer::analyze_source(std::string_view source_code, std::string_view fil
                 for (int back = static_cast<int>(i) - 1; back >= 0; --back) {
                     if (tokens[back].text == "=" && back > 0) {
                         std::string target_sym = tokens[back - 1].text;
+                        std::shared_ptr<AllocationCell> leaked_cell;
+                        if (checks_.leaks && state_.check_overwrite_leak(target_sym, leaked_cell)) {
+                            record_violation(
+                                ViolationType::MemoryLeakUnfreed, tok.loc,
+                                "leak of '" + target_sym + "' before reassignment [-Wsafec-leak]",
+                                leaked_cell ? leaked_cell->alloc_site : SourceLocation{},
+                                "allocated here"
+                            );
+                        }
                         state_.register_allocation(
                             target_sym, tok.loc, 64, is_array,
                             resolve_var_scope(target_sym),
@@ -1116,11 +1134,11 @@ void Analyzer::print_diagnostics(std::ostream& os) const {
         os << "\n";
     };
 
-    const bool is_warning = (mode_ == Mode::WarningOnly);
-    const char* sev_label = is_warning ? "warning:" : "error:";
-    const std::string& sev_color = is_warning ? colors.warning : colors.error;
-
     for (const auto& diag : diagnostics_) {
+        const bool is_warning = diag.is_warning;
+        const char* sev_label = is_warning ? "warning:" : "error:";
+        const std::string& sev_color = is_warning ? colors.warning : colors.error;
+
         if (use_color) os << colors.locus;
         os << diag.error_loc.filename << ":" << diag.error_loc.line << ":" << diag.error_loc.column << ": ";
         if (use_color) os << colors.reset;
@@ -1148,7 +1166,11 @@ void Analyzer::print_diagnostics(std::ostream& os) const {
         }
     }
 
-    if (!diagnostics_.empty() && !is_warning) {
+    bool any_error = false;
+    for (const auto& diag : diagnostics_) {
+        if (!diag.is_warning) { any_error = true; break; }
+    }
+    if (any_error) {
         if (use_color) os << colors.error;
         os << "compilation terminated due to memory safety violations.\n";
         if (use_color) os << colors.reset;
