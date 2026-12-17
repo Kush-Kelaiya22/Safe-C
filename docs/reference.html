@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reference: Safe-C</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.0</span></a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="reference.html" class="active">Reference</a>
+        <a href="examples.html">Examples</a>
+        <a href="install.html">Install</a>
+        <a href="https://github.com/Kush-Kelaiya22/Safe-C">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">Reference</p>
+        <h1>Diagnostics, Flags &amp; Standards</h1>
+        <p class="lede">All 11 compile-time <code>[-Wsafec-*]</code> diagnostics, per-TU control flags, supported C/C++ dialects, and documented scope boundaries.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Memory Safety Diagnostics</h2>
+          <p class="section-sub">Safe-C tracks allocation typestates and offsets across the control-flow graph inside <code>cc1</code>/<code>cc1plus</code> and halts compilation when a violation is provable.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Violation</th>
+                <th>Diagnostic Tag</th>
+                <th>What Is Caught</th>
+                <th>Disable Flag</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Memory leak</strong></td>
+                <td><code>[-Wsafec-leak]</code></td>
+                <td>Heap allocation leaves scope, returns, or is overwritten without being freed or escaped</td>
+                <td><code>-DSAFE_C_NO_LEAKS</code></td>
+              </tr>
+              <tr>
+                <td><strong>Double free</strong></td>
+                <td><code>[-Wsafec-double-free]</code></td>
+                <td>Calling <code>free</code>, <code>delete</code>, or <code>delete[]</code> on an already freed pointer</td>
+                <td><code>-DSAFE_C_NO_DOUBLE_FREE</code></td>
+              </tr>
+              <tr>
+                <td><strong>Use-after-free</strong></td>
+                <td><code>[-Wsafec-use-after-free]</code></td>
+                <td>Dereferencing (<code>*p</code>, <code>p-&gt;m</code>, <code>p[i]</code>) after deallocation</td>
+                <td><code>-DSAFE_C_NO_UAF</code></td>
+              </tr>
+              <tr>
+                <td><strong>Modified base free / loss</strong></td>
+                <td><code>[-Wsafec-modified-base]</code></td>
+                <td>Freeing a non-zero interior offset, or shifting a pointer when no alias retains offset 0</td>
+                <td><code>-DSAFE_C_NO_ARITHMETIC</code></td>
+              </tr>
+              <tr>
+                <td><strong>Allocator mismatch</strong></td>
+                <td><code>[-Wsafec-mismatched-dealloc]</code></td>
+                <td>Mixing <code>malloc</code>/<code>free</code>, <code>new</code>/<code>delete</code>, and <code>new[]</code>/<code>delete[]</code></td>
+                <td><code>-DSAFE_C_NO_MISMATCH</code></td>
+              </tr>
+              <tr>
+                <td><strong>Non-heap free</strong></td>
+                <td><code>[-Wsafec-invalid-free]</code></td>
+                <td>Passing a stack or non-heap address to a heap deallocator</td>
+                <td><code>-DSAFE_C_NO_MISMATCH</code></td>
+              </tr>
+              <tr>
+                <td><strong>Out-of-bounds access</strong></td>
+                <td><code>[-Wsafec-bounds]</code></td>
+                <td>Constant negative (<code>p[-1]</code>) or out-of-range indexing/dereference beyond known allocation size</td>
+                <td><code>-DSAFE_C_NO_BOUNDS</code></td>
+              </tr>
+              <tr>
+                <td><strong>Null dereference</strong></td>
+                <td><code>[-Wsafec-null-deref]</code></td>
+                <td>Dereferencing a pointer known to hold <code>NULL</code> or <code>nullptr</code> on that path</td>
+                <td><code>-DSAFE_C_NO_NULL</code></td>
+              </tr>
+              <tr>
+                <td><strong>Uninitialized dereference</strong></td>
+                <td><code>[-Wsafec-uninitialized]</code></td>
+                <td>Dereferencing a local pointer before any assignment</td>
+                <td><code>-DSAFE_C_NO_UNINIT</code></td>
+              </tr>
+              <tr>
+                <td><strong>Dangling stack return</strong></td>
+                <td><code>[-Wsafec-return-local-addr]</code></td>
+                <td>Returning the address of a function-local stack variable</td>
+                <td><code>-DSAFE_C_NO_DANGLING</code></td>
+              </tr>
+              <tr>
+                <td><strong>Iterator &amp; data handle invalidation</strong></td>
+                <td><code>[-Wsafec-iterator-invalidation]</code></td>
+                <td>Mutating an STL container (<code>push_back</code>, <code>insert</code>, <code>erase</code>) while iterating or using an old <code>.data()</code> / <code>.c_str()</code> handle</td>
+                <td><code>-DSAFE_C_NO_ITERATOR</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Compiler &amp; Plugin Flags</h2>
+          <p class="section-sub">Control Safe-C per translation unit with preprocessor macros (when using <code>safe_c.specs</code>), direct plugin arguments, or environment variables (<code>SAFE_C_DISABLE=1</code>, <code>SAFE_C_ENABLE=1</code>, <code>SAFE_C_MODE=warn|fatal|off</code>).</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Preprocessor Flag (with specs)</th>
+                <th>Direct Plugin Argument</th>
+                <th>Effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>-DSAFE_C_ENABLE</code></td><td><code>-fplugin-arg-safe_c-enable</code></td><td>Force-enable Safe-C even if <code>-DSAFE_C_DISABLE</code> or <code>SAFE_C_DISABLE=1</code> is set</td></tr>
+              <tr><td><code>-DSAFE_C_DISABLE</code></td><td><code>-fplugin-arg-safe_c-disable</code></td><td>Skip Safe-C checks for that compilation unit</td></tr>
+              <tr><td><code>-DSAFE_C_WARN_ONLY</code></td><td><code>-fplugin-arg-safe_c-mode=warn</code></td><td>Emit warnings instead of halting compilation</td></tr>
+              <tr><td><code>-DSAFE_C_FATAL</code></td><td><code>-fplugin-arg-safe_c-mode=fatal</code></td><td>Treat memory safety diagnostics as fatal errors (default)</td></tr>
+              <tr><td><code>-DSAFE_C_NO_LEAKS</code></td><td><code>-fplugin-arg-safe_c-leaks=off</code></td><td>Disable leak diagnostics while keeping other checks active</td></tr>
+              <tr><td><code>-DSAFE_C_NO_DOUBLE_FREE</code></td><td><code>-fplugin-arg-safe_c-double-free=off</code></td><td>Disable double-free diagnostics</td></tr>
+              <tr><td><code>-DSAFE_C_NO_UAF</code></td><td><code>-fplugin-arg-safe_c-uaf=off</code></td><td>Disable use-after-free diagnostics</td></tr>
+              <tr><td><code>-DSAFE_C_NO_BOUNDS</code></td><td><code>-fplugin-arg-safe_c-bounds=off</code></td><td>Disable static out-of-bounds checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_NULL</code></td><td><code>-fplugin-arg-safe_c-null=off</code></td><td>Disable null dereference checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_UNINIT</code></td><td><code>-fplugin-arg-safe_c-uninit=off</code></td><td>Disable uninitialized pointer checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_MISMATCH</code></td><td><code>-fplugin-arg-safe_c-mismatch=off</code></td><td>Disable allocator/deallocator mismatch and non-heap free checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_DANGLING</code></td><td><code>-fplugin-arg-safe_c-dangling=off</code></td><td>Disable local stack-address return checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_ARITHMETIC</code></td><td><code>-fplugin-arg-safe_c-arithmetic=off</code></td><td>Disable modified-base pointer arithmetic checks</td></tr>
+              <tr><td><code>-DSAFE_C_NO_ITERATOR</code></td><td><code>-fplugin-arg-safe_c-iterator=off</code></td><td>Disable C++ STL iterator and <code>.data()</code>/<code>.c_str()</code> invalidation checks</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Supported Standards &amp; Scope Boundaries</h2>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h3>ISO C &amp; C++ Dialects</h3>
+            <ul>
+              <li><strong>ISO C (<code>c89</code>&ndash;<code>c23</code>):</strong> Verified across <code>c89</code>, <code>gnu89</code>, <code>c90</code>, <code>gnu90</code>, <code>c99</code>, <code>gnu99</code>, <code>c11</code>, <code>gnu11</code>, <code>c17</code>, <code>gnu17</code>, <code>c23</code>, <code>gnu23</code>, and <code>-ansi -pedantic</code>.</li>
+              <li><strong>ISO C++ (<code>c++98</code>&ndash;<code>c++23</code>):</strong> Verified across <code>c++98</code>, <code>gnu++98</code>, <code>c++03</code>, <code>gnu++03</code>, and <code>c++11</code>&ndash;<code>c++23</code>, including initialized <code>new T(...)</code>, <code>new T[N]</code>, placement <code>new</code>/<code>delete</code>, and <code>std::auto_ptr</code>.</li>
+              <li><strong>Self-hosted audit:</strong> Safe-C's own C++ codebase compiles cleanly with <code>-DSAFE_C_ENABLE</code> enabled.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Known Limitations</h3>
+            <ul>
+              <li><strong>Intraprocedural scope:</strong> Analyzes one function body at a time; pointers passed to external functions or stored into structs/globals are marked escaped.</li>
+              <li><strong>No borrow checker or race proofs:</strong> Does not implement Rust-style reference/borrow checking and does not model threads, atomics, or concurrent aliasing.</li>
+              <li><strong>Constant spatial bounds:</strong> <code>[-Wsafec-bounds]</code> checks negative offsets and constant overflows against known sizes, not arbitrary runtime-computed indices.</li>
+              <li><strong>Frontend parity:</strong> Linux (<code>safe_c.so</code>) uses a GIMPLE SSA CFG pass; Windows MinGW-w64 (<code>safe_c.dll</code>) uses the shared token/AST <code>Analyzer</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Safe-C v1.3.0 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
+      <span>Linux (GCC plugin + specs) &middot; Windows (MinGW-w64) &middot; C89&ndash;C23 &amp; C++98&ndash;C++23</span>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>

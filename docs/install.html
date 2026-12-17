@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Install: Safe-C</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.0</span></a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="reference.html">Reference</a>
+        <a href="examples.html">Examples</a>
+        <a href="install.html" class="active">Install</a>
+        <a href="https://github.com/Kush-Kelaiya22/Safe-C">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">Setup</p>
+        <h1>Install &amp; Toolchain Integration</h1>
+        <p class="lede">Download prebuilt <code>v1.3.0</code> plugins, run the interactive installer/updater, build from source, or use non-invasive compiler aliases.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Release Downloads (v1.3.0)</h2>
+          <p class="section-sub">All release assets are published on <a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/tag/v1.3.0">GitHub Releases</a>.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Platform</th>
+                <th>Contents</th>
+                <th>Download</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Safe-C-1.3.0-Linux.tar.gz</code></td>
+                <td>Linux x86_64</td>
+                <td>Prebuilt <code>safe_c.so</code> plugin, headers, <code>safe_c.specs</code>, installer</td>
+                <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-Linux.tar.gz">Download (.tar.gz)</a></td>
+              </tr>
+              <tr>
+                <td><code>Safe-C-1.3.0-win64.zip</code></td>
+                <td>Windows (MinGW-w64 UCRT64)</td>
+                <td>Prebuilt <code>safe_c.dll</code> addon, headers, <code>safe_c.specs</code>, installer</td>
+                <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-win64.zip">Download (.zip)</a></td>
+              </tr>
+              <tr>
+                <td><code>install.sh</code></td>
+                <td>Linux / POSIX / MSYS2</td>
+                <td>Interactive installer, web fetcher (<code>--from-web</code>), updater, manifest uninstaller</td>
+                <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.sh">Download install.sh</a></td>
+              </tr>
+              <tr>
+                <td><code>install.ps1</code></td>
+                <td>Windows PowerShell</td>
+                <td>Interactive installer, web fetcher (<code>-FromWeb</code>), updater, manifest uninstaller</td>
+                <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.ps1">Download install.ps1</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Linux / POSIX / MSYS2</h3>
+            <div class="cmd-block">
+<pre><code>curl -fsSL https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.sh -o install.sh
+chmod +x install.sh
+./install.sh --from-web
+./install.sh update
+./install.sh uninstall</code></pre>
+              <button class="copy-btn" data-copy="curl -fsSL https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.sh -o install.sh&#10;chmod +x install.sh&#10;./install.sh --from-web&#10;./install.sh update&#10;./install.sh uninstall">Copy</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Windows (PowerShell)</h3>
+            <div class="cmd-block">
+<pre><code>Invoke-WebRequest -Uri https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -FromWeb
+powershell -ExecutionPolicy Bypass -File .\install.ps1 update
+powershell -ExecutionPolicy Bypass -File .\install.ps1 uninstall</code></pre>
+              <button class="copy-btn" data-copy="Invoke-WebRequest -Uri https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.ps1 -OutFile install.ps1&#10;powershell -ExecutionPolicy Bypass -File .\install.ps1 -FromWeb&#10;powershell -ExecutionPolicy Bypass -File .\install.ps1 update&#10;powershell -ExecutionPolicy Bypass -File .\install.ps1 uninstall">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Build From Source &amp; Non-Invasive Setup</h2>
+          <p class="section-sub">Requires <code>git</code>, <code>cmake</code> (&ge; 3.16), <code>ninja</code>, and GCC/G++ with plugin development headers.</p>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Build &amp; Run CTest</h3>
+            <div class="cmd-block">
+<pre><code>git clone https://github.com/Kush-Kelaiya22/Safe-C.git
+cd Safe-C
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build --output-on-failure</code></pre>
+              <button class="copy-btn" data-copy="git clone https://github.com/Kush-Kelaiya22/Safe-C.git&#10;cd Safe-C&#10;cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release&#10;cmake --build build --config Release&#10;ctest --test-dir build --output-on-failure">Copy</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Non-Invasive Alias &amp; Python Helper</h3>
+            <div class="cmd-block">
+<pre><code>alias sgcc='gcc -specs=/path/to/Safe-C/src/specs/safe_c.specs -fplugin=/path/to/Safe-C/build/lib/safe_c.so'
+alias sg++='g++ -specs=/path/to/Safe-C/src/specs/safe_c.specs -fplugin=/path/to/Safe-C/build/lib/safe_c.so'
+
+# Or integrate / uninstall via Python helper:
+sudo python3 tools/integrate_toolchain.py
+python3 tools/integrate_toolchain.py --uninstall</code></pre>
+              <button class="copy-btn" data-copy="alias sgcc='gcc -specs=/path/to/Safe-C/src/specs/safe_c.specs -fplugin=/path/to/Safe-C/build/lib/safe_c.so'&#10;alias sg++='g++ -specs=/path/to/Safe-C/src/specs/safe_c.specs -fplugin=/path/to/Safe-C/build/lib/safe_c.so'">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Safe-C v1.3.0 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
+      <span>Linux (GCC plugin + specs) &middot; Windows (MinGW-w64) &middot; C89&ndash;C23 &amp; C++98&ndash;C++23</span>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>

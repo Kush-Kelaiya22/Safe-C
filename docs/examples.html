@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Examples: Safe-C</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Safe-C <span class="brand-tag">v1.3.0</span></a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="reference.html">Reference</a>
+        <a href="examples.html" class="active">Examples</a>
+        <a href="install.html">Install</a>
+        <a href="https://github.com/Kush-Kelaiya22/Safe-C">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <p class="eyebrow">Examples</p>
+        <h1>Allowed Idioms &amp; Caught Violations</h1>
+        <p class="lede">Standard C and C++ patterns that compile cleanly alongside violations that halt compilation with GNU-style diagnostics.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="two-col">
+          <div class="card">
+            <div class="code-header">
+              <span>Allowed: retained base pointer</span>
+              <span>valid_arithmetic.c</span>
+            </div>
+<pre><code>void process_buffer(void) {
+    char *base = (char *)malloc(64);
+    char *cursor = base;
+    cursor += 8;
+    free(base);
+}</code></pre>
+          </div>
+          <div class="card">
+            <div class="code-header">
+              <span>Rejected: [-Wsafec-modified-base]</span>
+              <span>altered_pointer_free.c</span>
+            </div>
+<pre><code>void invalid_buffer(void) {
+    char *buf = (char *)malloc(32);
+    buf += 4;
+    free(buf);
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="code-header">
+              <span>Allowed: null-safe &amp; realloc fallback</span>
+              <span>valid_edge_cases.c</span>
+            </div>
+<pre><code>void safe_resize(size_t n) {
+    int *p = (int *)malloc(16);
+    int *tmp = (int *)realloc(p, n);
+    if (tmp) {
+        p = tmp;
+    }
+    free(p);
+}</code></pre>
+          </div>
+          <div class="card">
+            <div class="code-header">
+              <span>Rejected: [-Wsafec-iterator-invalidation]</span>
+              <span>modify_vector.cpp</span>
+            </div>
+<pre><code>#include &lt;vector&gt;
+void bad_iter(std::vector&lt;int&gt;&amp; v) {
+    for (int x : v) {
+        v.push_back(x + 1);
+    }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="code-header">
+              <span>Legacy ISO C89 (-std=c89 -pedantic)</span>
+              <span>c89_legacy.c</span>
+            </div>
+<pre><code>#include &lt;stdlib.h&gt;
+#include "safe_c/api.h"
+
+int main(void) {
+    int *arr = (int *)malloc(4 * sizeof(int));
+    if (arr == NULL) return 0;
+    arr[0] = 1;
+    free(arr);
+    return 0;
+}</code></pre>
+          </div>
+          <div class="card">
+            <div class="code-header">
+              <span>Legacy ISO C++98 (-std=c++98 -pedantic)</span>
+              <span>cpp98_legacy.cpp</span>
+            </div>
+<pre><code>struct Box98 {
+    int value;
+    Box98() : value(0) {}
+    explicit Box98(int v) : value(v) {}
+    ~Box98() {}
+};
+
+int main() {
+    int *p = new int(42);
+    Box98 *arr = new Box98[2];
+    delete p;
+    delete[] arr;
+    return 0;
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Diagnostics Format</h2>
+          <p class="section-sub">Diagnostics follow GNU/GCC formatting conventions with line gutters, caret underlines, category tags, and secondary <code>note:</code> locations.</p>
+        </div>
+        <div class="card">
+<pre><code>tests/compile_fail/double_free.c:6:5: error: double free of 'ptr' [-Wsafec-double-free]
+    6 |     free(ptr);
+      |     ^~~~~~~~~
+tests/compile_fail/double_free.c:5:5: note: previously deallocated here
+    5 |     free(ptr);
+      |     ^~~~~~~~~
+
+tests/compile_fail/altered_pointer_free.c:6:5: error: attempt to free interior pointer 'buf' at offset 4 bytes [-Wsafec-modified-base]
+    6 |     free(buf);
+      |     ^~~~~~~~~
+tests/compile_fail/altered_pointer_free.c:4:24: note: original allocation base created here
+    4 |     char* buf = (char*)malloc(32);
+      |                        ^~~~~~~~~~</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Safe-C v1.3.0 &middot; AGPLv3 &middot; GCC &amp; G++ Compile-Time Memory Safety</span>
+      <span>Linux (GCC plugin + specs) &middot; Windows (MinGW-w64) &middot; C89&ndash;C23 &amp; C++98&ndash;C++23</span>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
