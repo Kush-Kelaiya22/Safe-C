@@ -872,7 +872,7 @@ void invalid_buffer(void) {
             </tr>
             <tr>
               <td>Runtime overhead</td>
-              <td><strong>Zero</strong> by default (optional <code>libsafe_c_rt</code> if linked)</td>
+              <td><strong>Zero</strong> (pure compile-time static pass)</td>
               <td>Zero runtime overhead for borrow checks</td>
               <td>Tracing GC pauses &amp; runtime allocation metadata</td>
               <td>~2x CPU slowdown + shadow memory usage</td>
@@ -939,11 +939,6 @@ void invalid_buffer(void) {
               <td>Core static analyzer</td>
               <td><code>libsafe_c_core.a</code></td>
               <td>Shared typestate table, path canonicalizer, source snippet highlighter, and Windows/standalone analyzer pass.</td>
-            </tr>
-            <tr>
-              <td>Runtime guardrails</td>
-              <td><code>libsafe_c_rt.so</code> / <code>.a</code> / <code>.dll</code></td>
-              <td>Optional dynamic tracking for opaque external allocations; uses immortal singletons so Safe-C can compile itself safely.</td>
             </tr>
           </tbody>
         </table>
@@ -1040,13 +1035,13 @@ void invalid_buffer(void) {
             <tr>
               <td><code>Safe-C-1.3.0-Linux.tar.gz</code></td>
               <td>Linux x86_64</td>
-              <td>Prebuilt <code>safe_c.so</code> plugin, <code>libsafe_c_rt</code>, headers, <code>safe_c.specs</code>, installer</td>
+              <td>Prebuilt <code>safe_c.so</code> plugin, headers, <code>safe_c.specs</code>, installer</td>
               <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-Linux.tar.gz">Download (.tar.gz)</a></td>
             </tr>
             <tr>
               <td><code>Safe-C-1.3.0-win64.zip</code></td>
               <td>Windows (MinGW-w64 UCRT64)</td>
-              <td>Prebuilt <code>safe_c.dll</code> addon, runtime libs, headers, <code>safe_c.specs</code>, installer</td>
+              <td>Prebuilt <code>safe_c.dll</code> addon, headers, <code>safe_c.specs</code>, installer</td>
               <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-win64.zip">Download (.zip)</a></td>
             </tr>
             <tr>
@@ -1067,7 +1062,7 @@ void invalid_buffer(void) {
 
       <h3>1. Interactive Installer, Web Fetch, Updater &amp; Uninstaller (Recommended)</h3>
       <p>
-        Download <code>install.sh</code> (Linux / POSIX / MSYS2) or <code>install.ps1</code> (Windows PowerShell) standalone or run them from a cloned repository or extracted archive. Each script detects your GCC/G++ toolchains, asks you to confirm or manually enter a custom compiler path, installs the plugin/specs/runtime files, and tracks a manifest so <code>update</code> and <code>uninstall</code> leave unrelated system files untouched:
+        Download <code>install.sh</code> (Linux / POSIX / MSYS2) or <code>install.ps1</code> (Windows PowerShell) standalone or run them from a cloned repository or extracted archive. Each script detects your GCC/G++ toolchains, asks you to confirm or manually enter a custom compiler path, installs the plugin and specs files, and tracks a manifest so <code>update</code> and <code>uninstall</code> leave unrelated system files untouched:
       </p>
 <pre><code># Linux / POSIX / MSYS2 / Git Bash:
 curl -fsSL https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.sh -o install.sh
@@ -1117,11 +1112,7 @@ clean_rule = rule[2:] if rule.startswith("+ ") else rule
 i = raw.find("*self_spec:")
 j = raw.find("\n*cc1_cpu:", i)
 print(raw[:i] + "*self_spec:\n" + clean_rule + "\n" + raw[j:], end="")
-' | sudo tee "$SPECS_PATH" &gt; /dev/null
-
-# Optional runtime guardrail libraries:
-sudo cp build/lib/libsafe_c_rt.so build/lib/libsafe_c_rt.a /usr/local/lib/
-sudo ldconfig</code></pre>
+' | sudo tee "$SPECS_PATH" &gt; /dev/null</code></pre>
 
       <div class="note-box">
         <strong>System package safety:</strong>
