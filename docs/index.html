@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Safe-C — Compile-Time Memory Safety Plugin for GCC &amp; G++</title>
+  <title>Safe-C: Compile-Time Memory Safety Plugin for GCC &amp; G++</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6feb'/%3E%3Cpath d='M16 5l9 4v7c0 5.6-3.8 10.6-9 12-5.2-1.4-9-6.4-9-12V9l9-4z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M12.5 16.2l2.4 2.4 4.8-5' fill='none' stroke='%233fb950' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <meta name="description" content="Safe-C is a native GCC/G++ compiler plugin and MinGW-w64 addon that checks heap lifetimes, pointer bounds, null/uninitialized dereferences, deallocator mismatches, and STL iterator invalidation at compile time across C89–C23 and C++98–C++23.">
   <style>
     :root {
@@ -332,6 +333,68 @@
       color: inherit;
     }
 
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .code-wrap pre {
+      margin-bottom: 0;
+      padding-right: 76px;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text);
+      background-color: var(--surface-hover);
+      border-color: var(--accent-border);
+    }
+
+    .copy-btn.copied {
+      color: var(--ok);
+      border-color: rgba(63, 185, 80, 0.45);
+    }
+
+    .diag-file {
+      color: #f0f6fc;
+      font-weight: 600;
+    }
+
+    .diag-err {
+      color: var(--err);
+      font-weight: 600;
+    }
+
+    .diag-note {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .diag-caret {
+      color: var(--ok);
+    }
+
     /* Grids */
     .two-col {
       display: grid;
@@ -539,13 +602,12 @@
       </a>
       <nav class="nav" aria-label="Primary navigation">
         <a href="#checks">Checks</a>
+        <a href="#limitations">Limitations</a>
         <a href="#standards">Standards</a>
         <a href="#comparison">vs. Rust &amp; Others</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#performance">Performance</a>
+        <a href="#performance">Benchmarks</a>
         <a href="#install">Install</a>
         <a href="#flags">Flags</a>
-        <a href="#diagnostics">Diagnostics</a>
         <a href="https://github.com/Kush-Kelaiya22/Safe-C">GitHub</a>
       </nav>
     </div>
@@ -563,29 +625,26 @@
         C89&ndash;C23 &middot; C++98&ndash;C++23 &middot; Linux (GCC plugin + specs) &amp; Windows (MinGW-w64) &middot; AGPLv3
       </div>
       <div class="btn-row">
-        <a class="btn btn-primary" href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-Linux.tar.gz">Download Linux (.tar.gz)</a>
-        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-win64.zip">Download Windows (.zip)</a>
-        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.sh">install.sh</a>
-        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.ps1">install.ps1</a>
-        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C/releases/tag/v1.3.0">Release Notes</a>
-        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C">Repository</a>
+        <a class="btn btn-primary" href="#install">Install &amp; Downloads</a>
+        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C/releases/tag/v1.3.0">Release v1.3.0</a>
+        <a class="btn" href="https://github.com/Kush-Kelaiya22/Safe-C">Source on GitHub</a>
       </div>
       <div class="metrics-strip">
         <div class="metric-item">
           <div class="metric-value">0%</div>
-          <div class="metric-label">Runtime overhead (default)</div>
+          <div class="metric-label">Runtime overhead (static pass default)</div>
         </div>
         <div class="metric-item">
-          <div class="metric-value">+0.4%</div>
-          <div class="metric-label">Compile delta on C++20 <code>-O2</code></div>
+          <div class="metric-value">-3.1% to +2.5%</div>
+          <div class="metric-label">Measured <code>-O2</code> compile delta (<code>+0.4%</code> on <code>analyzer.cpp</code>)</div>
         </div>
         <div class="metric-item">
-          <div class="metric-value">11 checks</div>
-          <div class="metric-label">Static GIMPLE &amp; AST diagnostics</div>
+          <div class="metric-value">11 diagnostics</div>
+          <div class="metric-label">Intraprocedural GIMPLE &amp; AST checks (<code>-Wsafec-*</code>)</div>
         </div>
         <div class="metric-item">
-          <div class="metric-value">C89&ndash;C++23</div>
-          <div class="metric-label">Zero-rewrite legacy to modern support</div>
+          <div class="metric-value">26 dialects</div>
+          <div class="metric-label">Verified across <code>c89</code>&ndash;<code>gnu23</code> &amp; <code>c++98</code>&ndash;<code>gnu++23</code></div>
         </div>
       </div>
     </div>
@@ -678,7 +737,7 @@
         </table>
       </div>
 
-      <h3>Edge Cases &amp; Zero-False-Positive Rules</h3>
+      <h3>Supported Idioms &amp; False-Positive Controls</h3>
       <div class="two-col">
         <div class="card">
           <div class="card-title"><span class="dot dot-ok"></span>Allowed Idioms (Compiles Cleanly)</div>
@@ -715,6 +774,30 @@ void invalid_buffer(void) {
     buf += 4;
     free(buf);
 }</code></pre>
+    </section>
+
+    <section id="limitations">
+      <h2>Scope &amp; Known Limitations</h2>
+      <p>
+        Safe-C is designed as a practical, zero-rewrite compile-time safety layer inside GCC/G++. To avoid spurious build failures on idiomatic C and C++, its static pass has well-defined boundaries:
+      </p>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><span class="dot dot-err"></span>What Static Analysis Does Not Cover</div>
+          <ul>
+            <li><strong>Intraprocedural scope:</strong> Each function body is analyzed independently. Pointers passed to opaque external functions or stored into structs/globals are marked escaped, so cross-function leaks and cross-TU UAF are not caught statically.</li>
+            <li><strong>Concurrency &amp; data races:</strong> Safe-C does not model threads, mutexes, atomics, or concurrent aliasing across threads.</li>
+            <li><strong>Dynamic spatial bounds:</strong> <code>[-Wsafec-bounds]</code> verifies negative offsets and constant out-of-bounds accesses against compile-time known sizes (e.g., <code>malloc(16)</code>), not arbitrary runtime-computed array indices.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot dot-ok"></span>Platform Parity &amp; Practical Role</div>
+          <ul>
+            <li><strong>Linux vs. Windows frontends:</strong> Linux (<code>safe_c.so</code>) runs a GIMPLE SSA CFG pass inside <code>cc1</code>/<code>cc1plus</code>; Windows MinGW-w64 (<code>safe_c.dll</code>) runs the shared token/AST <code>Analyzer</code> inside <code>cc1.exe</code>/<code>cc1plus.exe</code>. GIMPLE SSA/<code>PHI</code> path tracking is deeper than token/AST analysis.</li>
+            <li><strong>Complements sanitizers:</strong> Use Safe-C to catch lifetime and pointer bugs on every build with no runtime slowdown, and pair it with AddressSanitizer/UBSan in test suites for full dynamic coverage.</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section id="standards">
@@ -815,7 +898,7 @@ void invalid_buffer(void) {
         <div class="card">
           <div class="card-title">Honest Scope vs. Rust</div>
           <p>
-            Unlike Rust—which mathematically guarantees memory and thread safety in all safe code—Safe-C analyzes intraprocedural GCC CFG paths and does not prove absence of multithreaded data races or arbitrary runtime-computed aliasing.
+            Unlike Rust, which mathematically guarantees memory and thread safety in all safe code, Safe-C analyzes intraprocedural GCC CFG paths and does not prove absence of multithreaded data races or arbitrary runtime-computed aliasing.
           </p>
         </div>
       </div>
@@ -873,7 +956,7 @@ void invalid_buffer(void) {
         Safe-C performs a single reverse-postorder (RPO) walk per GIMPLE function body right after SSA construction,
         avoiding iterative fixpoint solvers or whole-program LTO overhead. Below are median wall-clock compile times
         across 5 measured runs (1 warmup run) with <code>g++ (GCC) 16.2.1</code> on Intel Core i5-10210U (Linux x86_64)
-        reproduced via <code>python3 tools/benchmark_compile.py --runs 5 --warmup 1</code>.
+        reproduced via <code>python3 tools/benchmark_compile.py --runs 5 --warmup 1</code>. Small negative deltas (<code>-3.0 ms</code>, <code>-12.5 ms</code>) reflect normal wall-clock variance on short runs, while synthetic 120-function <code>-O0</code> code measured <code>+12.6%</code>.
       </p>
       <div class="table-wrap">
         <table>
@@ -941,6 +1024,46 @@ void invalid_buffer(void) {
 
     <section id="install">
       <h2>Installing &amp; Integrating Into Your Compiler</h2>
+
+      <h3>Release Downloads (v1.3.0)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Platform</th>
+              <th>Contents</th>
+              <th>Download</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Safe-C-1.3.0-Linux.tar.gz</code></td>
+              <td>Linux x86_64</td>
+              <td>Prebuilt <code>safe_c.so</code> plugin, <code>libsafe_c_rt</code>, headers, <code>safe_c.specs</code>, installer</td>
+              <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-Linux.tar.gz">Download (.tar.gz)</a></td>
+            </tr>
+            <tr>
+              <td><code>Safe-C-1.3.0-win64.zip</code></td>
+              <td>Windows (MinGW-w64 UCRT64)</td>
+              <td>Prebuilt <code>safe_c.dll</code> addon, runtime libs, headers, <code>safe_c.specs</code>, installer</td>
+              <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/Safe-C-1.3.0-win64.zip">Download (.zip)</a></td>
+            </tr>
+            <tr>
+              <td><code>install.sh</code></td>
+              <td>Linux / POSIX / MSYS2</td>
+              <td>Interactive installer, web fetcher (<code>--from-web</code>), updater, manifest uninstaller</td>
+              <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.sh">Download install.sh</a></td>
+            </tr>
+            <tr>
+              <td><code>install.ps1</code></td>
+              <td>Windows PowerShell</td>
+              <td>Interactive installer, web fetcher (<code>-FromWeb</code>), updater, manifest uninstaller</td>
+              <td><a href="https://github.com/Kush-Kelaiya22/Safe-C/releases/download/v1.3.0/install.ps1">Download install.ps1</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h3>1. Interactive Installer, Web Fetch, Updater &amp; Uninstaller (Recommended)</h3>
       <p>
@@ -1111,19 +1234,19 @@ python tools/integrate_toolchain.py --uninstall</code></pre>
         no trailing punctuation on the primary message, category tags (<code>[-Wsafec-*]</code>), line gutters with caret underlines,
         and secondary <code>note:</code> locations pointing to the original allocation or prior free.
       </p>
-<pre><code>tests/compile_fail/double_free.c:6:5: error: double free of 'ptr' [-Wsafec-double-free]
+<pre><code><span class="diag-file">tests/compile_fail/double_free.c:6:5:</span> <span class="diag-err">error:</span> double free of 'ptr' <span class="diag-tag">[-Wsafec-double-free]</span>
     6 |     free(ptr);
-      |     ^~~~~~~~~
-tests/compile_fail/double_free.c:5:5: note: previously deallocated here
+      |     <span class="diag-caret">^~~~~~~~~</span>
+<span class="diag-file">tests/compile_fail/double_free.c:5:5:</span> <span class="diag-note">note:</span> previously deallocated here
     5 |     free(ptr);
-      |     ^~~~~~~~~
+      |     <span class="diag-caret">^~~~~~~~~</span>
 
-tests/compile_fail/altered_pointer_free.c:6:5: error: attempt to free interior pointer 'buf' at offset 4 bytes [-Wsafec-modified-base]
+<span class="diag-file">tests/compile_fail/altered_pointer_free.c:6:5:</span> <span class="diag-err">error:</span> attempt to free interior pointer 'buf' at offset 4 bytes <span class="diag-tag">[-Wsafec-modified-base]</span>
     6 |     free(buf);
-      |     ^~~~~~~~~
-tests/compile_fail/altered_pointer_free.c:4:24: note: original allocation base created here
+      |     <span class="diag-caret">^~~~~~~~~</span>
+<span class="diag-file">tests/compile_fail/altered_pointer_free.c:4:24:</span> <span class="diag-note">note:</span> original allocation base created here
     4 |     char* buf = (char*)malloc(32);
-      |                        ^~~~~~~~~~</code></pre>
+      |                        <span class="diag-caret">^~~~~~~~~~</span></code></pre>
     </section>
   </main>
 
@@ -1144,5 +1267,32 @@ tests/compile_fail/altered_pointer_free.c:4:24: note: original allocation base c
       </p>
     </div>
   </footer>
+  <script>
+    (function () {
+      if (!navigator.clipboard) return;
+      document.querySelectorAll('main pre').forEach(function (pre) {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-wrap')) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'code-wrap';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', function () {
+          navigator.clipboard.writeText(pre.textContent).then(function () {
+            btn.textContent = 'Copied';
+            btn.classList.add('copied');
+            setTimeout(function () {
+              btn.textContent = 'Copy';
+              btn.classList.remove('copied');
+            }, 1500);
+          });
+        });
+        wrap.appendChild(btn);
+      });
+    })();
+  </script>
 </body>
 </html>

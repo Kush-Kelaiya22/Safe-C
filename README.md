@@ -8,7 +8,7 @@
 
 Safe-C is a compile-time memory safety plugin and toolchain addon for GCC and G++. It enforces memory safety by halting compilation directly at compile time before memory-unsafe binaries can be produced.
 
-**Pure Native Toolchain Integration:** Operates strictly as a compiler plugin and companion toolchain addon—no executable checker binaries and no shell wrapper scripts. Standard raw pointers, pointer arithmetic, `malloc`/`free`, and `new`/`delete` are fully supported without language subsetting.
+**Pure Native Toolchain Integration:** Operates strictly as a compiler plugin and companion toolchain addon: no executable checker binaries and no shell wrapper scripts. Standard raw pointers, pointer arithmetic, `malloc`/`free`, and `new`/`delete` are fully supported without language subsetting.
 
 ---
 
@@ -24,13 +24,13 @@ Safe-C is a **compiler plugin for standard C and C++**, not a new programming la
 
 | Dimension | Safe-C (GCC / G++ Plugin) | Rust | Go / Java / C# | C/C++ Sanitizers (ASan / UBSan) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Codebase changes** | Zero rewrite; compiles existing C11/C17 & C++20 code | Requires rewriting in Rust or wrapping C ABI in `unsafe` | Full language switch + runtime FFI bridge | Zero code rewrite (recompilation flags only) |
+| **Codebase changes** | Zero rewrite; compiles existing C89-C23 & C++98-C++23 code | Requires rewriting in Rust or wrapping C ABI in `unsafe` | Full language switch + runtime FFI bridge | Zero code rewrite (recompilation flags only) |
 | **Pointers & aliasing** | Allows aliasing raw pointers & arithmetic as long as base offset `0` is preserved | Enforces strict single mutable borrow (`&mut`) rules | Hides raw arithmetic behind GC references | Allows raw pointers; checks happen at runtime |
 | **When bugs fail** | **Compile time** (GCC GIMPLE RPO + AST/token pass) | **Compile time** (borrow checker + type system) | **Runtime** (bounds/null traps + GC) | **Runtime** (only on executed test paths) |
 | **Runtime overhead** | **Zero** by default (optional `libsafe_c_rt` if linked) | Zero (compile-time checks) | GC pauses / tracing overhead | ~2x CPU & high shadow-memory usage |
 | **Adoption control** | Opt-out per file/build (`-DSAFE_C_DISABLE`, `-DSAFE_C_WARN_ONLY`) | All safe code must satisfy the borrow checker | Language-wide managed model | Flag-based per build |
 
-**Scope & trade-off:** Unlike Rust's type system—which mathematically guarantees memory safety and data-race freedom across all safe code—Safe-C performs practical intraprocedural GCC CFG analysis to catch provable leaks, double-frees, UAF, modified-base frees, allocator mismatches, null/uninitialized dereferences, static OOB, dangling stack returns, and STL invalidation without breaking idiomatic C/C++.
+**Scope & trade-off:** Unlike Rust's type system, which mathematically guarantees memory safety and data-race freedom across all safe code, Safe-C performs practical intraprocedural GCC CFG analysis to catch provable leaks, double-frees, UAF, modified-base frees, allocator mismatches, null/uninitialized dereferences, static OOB, dangling stack returns, and STL invalidation without breaking idiomatic C/C++.
 
 ---
 
@@ -41,7 +41,7 @@ Safe-C verifies typestates and allocation bounds during compilation:
 - **Double Free & Mismatched Deallocation:** Deallocation (`free`, `delete`, `delete[]`, `realloc`) on an already freed pointer or with an incompatible allocator (`new[]` + `delete`, `malloc` + `delete`) halts compilation immediately.
 - **Use-After-Free & Spatial Bounds (Out-of-Bounds):** Dereferencing (`*ptr`, `ptr->field`, `ptr[i]`, `memcpy`/`memmove`/`memset`) freed pointers or accessing beyond known allocation bounds terminates compilation with source locations of both the allocation/free site and access site.
 - **Null, Uninitialized & Dangling Stack Pointers:** Dereferencing `NULL`/`nullptr` or uninitialized pointers, or returning the address of a local stack variable (`return &local`), halts compilation immediately.
-- **CFG & Escape Analysis (Zero False Positives):** Reverse-post-order control-flow analysis with `GIMPLE_PHI` merging, null-branch awareness (`if (p != NULL) free(p);`), `realloc` ownership transfer, `free(NULL)`/`delete nullptr` no-ops, function return escapes, out-parameter/struct-store escapes, and C++ STL/RAII containers (`std::vector`, `std::unique_ptr`) including placement `new`.
+- **CFG, Escape Analysis & Legacy Standards (Zero False Positives):** Reverse-post-order control-flow analysis with `GIMPLE_PHI` merging, pruning of statically unreachable constant and EH-cleanup branches, placement `new`/`delete` (`_Zn*Pv`, `_ZdlPvS_`, `_ZdaPvS_`) classification, null-branch awareness (`if (p != NULL) free(p);`), `realloc` ownership transfer, `free(NULL)`/`delete nullptr` no-ops, function return escapes, out-parameter/struct-store escapes, C++ STL/RAII containers (`std::vector`, `std::unique_ptr`, `std::auto_ptr`), and full C89-C23 / C++98-C++23 compatibility.
 - **Pointer Offset Preservation:** A pointer's offset can be modified through pointer arithmetic (`++`, `--`, `+=`, `-=`) as long as there is a variable that contains the original base address. Altering an offset when no variable retains the base address halts compilation to prevent permanent loss of the deallocation target.
 - **Modified Base Deallocation:** Attempting to deallocate an interior or shifted pointer halts compilation with byte offset diagnostics.
 - **Lexical & Block Scope Analysis:** Compound statement blocks (`{ ... }`) are analyzed with full lexical scope isolation. Unfreed allocations going out of scope without escaping to an outer variable trigger fatal compile-time memory leak errors at the closing brace.
