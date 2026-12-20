@@ -269,6 +269,12 @@ ctest --test-dir build --output-on-failure
 
 ---
 
+## AI Disclosure
+
+This project was created using AI, as its creator conceived the idea without prior compiler design or compiler development skills or knowledge.
+
+---
+
 ## License
 
 Safe-C is licensed under the **GNU Affero General Public License v3.0 (AGPLv3)**. See [LICENSE](LICENSE) for details.
